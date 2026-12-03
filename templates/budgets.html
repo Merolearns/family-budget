@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Budgets · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Budgets</h1>
+<p class="greet-sub">Monthly limits per category — alerts fire as you near them.</p>
+
+<div class="grid-2" style="margin-top:20px;">
+  <div class="card">
+    <h3>This month</h3>
+    <div class="sub">Progress against each limit</div>
+    {% for b in budgets %}
+    <div style="margin-top:16px;">
+      <div style="display:flex; justify-content:space-between; font-weight:800;">
+        <span><span class="dot" style="background:{{ b.color }}"></span>{{ b.category }}</span>
+        <span class="num">{{ b.spent_cents|money }} <span class="muted">/ {{ b.limit_cents|money }}</span></span>
+      </div>
+      <div class="bar {{ b.alert or '' }}" style="margin-top:6px;"><i style="width:{{ [b.pct, 100]|min }}%"></i></div>
+      <div style="font-size:12.5px; font-weight:800; margin-top:4px;">
+        {% if b.alert == "over" %}<span class="danger">⚠ Over budget by {{ (-b.left_cents)|money }}</span>
+        {% elif b.alert == "near" %}<span class="amber">Near the limit — {{ b.left_cents|money }} left</span>
+        {% else %}<span class="muted">{{ b.left_cents|money }} left · {{ b.pct }}% used</span>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p class="muted" style="font-weight:700;">No budgets yet — set your first one.</p>
+    {% endfor %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Set a budget</h3>
+      <div class="sub">Pick a category and a monthly limit</div>
+      <form method="post" action="/budgets/set" style="margin-top:14px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field"><label>Category</label>
+          <select name="category_id">{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Monthly limit ($)</label>
+          <input type="text" name="limit" placeholder="500" inputmode="decimal" required></div>
+        <button class="btn" type="submit">Save budget</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Recurring bills</h3>
+      <div class="sub">These drive safe-to-spend and the forecast</div>
+      <table style="margin-top:10px;">
+        <tr><th>Bill</th><th>Due</th><th style="text-align:right;">Amount</th></tr>
+        {% for b in bills %}
+        <tr><td>{{ b.name }}</td><td class="num">{{ b.due_day }}{{ "st" if b.due_day == 1 else ("nd" if b.due_day == 2 else ("rd" if b.due_day == 3 else "th")) }}</td>
+        <td class="tx-amount">{{ b.amount_cents|money }}</td></tr>
+        {% endfor %}
+      </table>
+      <form method="post" action="/budgets/bills/add" style="margin-top:14px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-row">
+          <div class="field"><label>Bill name</label><input type="text" name="name" placeholder="e.g. Water" required></div>
+          <div class="field"><label>Amount ($)</label><input type="text" name="amount" placeholder="60" inputmode="decimal" required></div>
+        </div>
+        <div class="field"><label>Due day of month (1–31)</label>
+          <input type="number" name="due_day" min="1" max="31" required></div>
+        <button class="btn ghost" type="submit">Add bill</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

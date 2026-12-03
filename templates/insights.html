@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Insights · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Insights</h1>
+<p class="greet-sub">What the household's money actually does, month after month.</p>
+
+<div class="tabs" style="margin-top:18px;">
+  <button class="active" data-tab="inout">In &amp; out</button>
+  <button data-tab="spending">Spending</button>
+</div>
+
+<div class="tab-panel active" id="tab-inout">
+  <div class="grid-3">
+    <div class="card">
+      <div class="label">Average in / month</div>
+      <div class="mid-num pos">{{ summary.avg_in_cents|money }}</div>
+      <canvas class="chart spark" id="sparkIn"></canvas>
+    </div>
+    <div class="card">
+      <div class="label">Average out / month</div>
+      <div class="mid-num">{{ summary.avg_out_cents|money }}</div>
+      <canvas class="chart spark" id="sparkOut"></canvas>
+    </div>
+    <div class="card">
+      <div class="label">Kept each month</div>
+      <div class="mid-num pos">{{ summary.kept_pct }}%</div>
+      <div class="sub">Best month: {{ summary.best_month }} ({{ summary.best_kept_cents|money }} kept)</div>
+      <canvas class="chart spark" id="sparkKept"></canvas>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <h3>Money in &amp; out</h3>
+    <div class="sub">Hover any month for the exact figures</div>
+    <canvas class="chart" id="inoutBig" height="230" style="margin-top:12px;"></canvas>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <h3>Balance over time</h3>
+    <div class="sub">Month-end joint balance — watch the payday steps</div>
+    <canvas class="chart" id="balanceLine" height="200" style="margin-top:12px;"></canvas>
+  </div>
+</div>
+
+<div class="tab-panel" id="tab-spending">
+  <div class="grid-2">
+    <div class="card">
+      <h3>Spending by category</h3>
+      <div class="sub">This month, with last month faint behind each bar</div>
+      <div style="margin-top:14px;">
+      {% set maxv = by_category|map(attribute='current_cents')|max %}
+      {% for c in by_category %}
+      <div class="hbar-row">
+        <span><span class="dot" style="background:{{ c.color }}"></span>{{ c.name }}</span>
+        <div class="hbar-track">
+          <div class="hbar-prior" style="width:{{ 100 * c.prior_cents // maxv if maxv else 0 }}%"></div>
+          <div class="hbar-cur" style="width:{{ 100 * c.current_cents // maxv if maxv else 0 }}%; background:{{ c.color }}"></div>
+        </div>
+        <span class="num" style="text-align:right;">{{ c.current_cents|money_short }}</span>
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Needs vs wants</h3>
+      <div class="sub">This month's spending split</div>
+      <canvas class="chart" id="needsDonut" height="220" style="margin-top:10px;"></canvas>
+      <div class="totals-row">
+        <div class="t"><div class="label">Needs</div><div class="v pos">{{ split.need|money }} ({{ split.need_pct }}%)</div></div>
+        <div class="t"><div class="label">Wants</div><div class="v">{{ split.want|money }}</div></div>
+      </div>
+    </div>
+    <div class="card span-2">
+      <h3>Who spent it</h3>
+      <div class="sub">This month, per person</div>
+      {% set maxw = who|map(attribute='spent_cents')|max %}
+      <div style="margin-top:12px;">
+      {% for w in who %}
+      <div class="hbar-row">
+        <span>{{ w.member }}</span>
+        <div class="hbar-track"><div class="hbar-cur" style="width:{{ 100 * w.spent_cents // maxw if maxw else 0 }}%; background:linear-gradient(90deg,#2fbf8f,#3ee6a8)"></div></div>
+        <span class="num" style="text-align:right;">{{ w.spent_cents|money }}</span>
+      </div>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ACCENT = "#3ee6a8", GREY = "#7d8a82", GRID = "rgba(140,160,150,0.14)", TICK = "#8fa39a";
+Chart.defaults.font.family = "'Nunito', system-ui, sans-serif";
+Chart.defaults.font.weight = 700;
+window.__fbCharts = window.__fbCharts || [];
+const S = {{ summary|tojson }};
+
+function spark(id, data, color) {
+  window.__fbCharts.push(new Chart(document.getElementById(id), {
+    type: "line",
+    data: { labels: S.labels, datasets: [{ data: data.map(v => v / 100),
+      borderColor: color, backgroundColor: color + "2b", fill: true,
+      tension: 0.4, borderWidth: 2, pointRadius: 0 }] },
+    options: { responsive: true, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => " $" + c.parsed.y.toLocaleString() } } },
+      scales: { x: { display: false }, y: { display: false } } }
+  }));
+}
+spark("sparkIn", S.in_series, ACCENT);
+spark("sparkOut", S.out_series, GREY);
+spark("sparkKept", S.kept_series, ACCENT);
+
+window.__fbCharts.push(new Chart(document.getElementById("inoutBig"), {
+  type: "bar",
+  data: { labels: S.labels, datasets: [
+    { label: "In", data: S.in_series.map(v => v / 100), backgroundColor: ACCENT, borderRadius: 5 },
+    { label: "Out", data: S.out_series.map(v => v / 100), backgroundColor: GREY, borderRadius: 5 } ] },
+  options: { responsive: true,
+    plugins: { legend: { labels: { color: TICK, boxWidth: 12 } },
+      tooltip: { callbacks: { label: c => " " + c.dataset.label + ": $" + c.parsed.y.toLocaleString() } } },
+    scales: { x: { grid: { display: false }, ticks: { color: TICK } },
+              y: { grid: { color: GRID }, ticks: { color: TICK, callback: v => "$" + (v/1000) + "k" } } } }
+}));
+
+window.__fbCharts.push(new Chart(document.getElementById("balanceLine"), {
+  type: "line",
+  data: { labels: S.labels, datasets: [{ label: "Balance",
+    data: S.balance_series.map(v => v / 100), borderColor: ACCENT,
+    backgroundColor: "rgba(62,230,168,0.14)", fill: true, tension: 0.35,
+    borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: ACCENT }] },
+  options: { responsive: true,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => " $" + c.parsed.y.toLocaleString() } } },
+    scales: { x: { grid: { display: false }, ticks: { color: TICK } },
+              y: { grid: { color: GRID }, ticks: { color: TICK, callback: v => "$" + (v/1000) + "k" } } } }
+}));
+
+const split = {{ split|tojson }};
+window.__fbCharts.push(new Chart(document.getElementById("needsDonut"), {
+  type: "doughnut",
+  data: { labels: ["Needs", "Wants"], datasets: [{ data: [split.need / 100, split.want / 100],
+    backgroundColor: [ACCENT, GREY], borderWidth: 0, hoverOffset: 6 }] },
+  options: { responsive: true, cutout: "68%",
+    plugins: { legend: { position: "bottom", labels: { color: TICK, boxWidth: 12 } },
+      tooltip: { callbacks: { label: c => " $" + c.parsed.toLocaleString() } } } }
+}));
+</script>
+{% endblock %}

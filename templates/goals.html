@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Goals · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Goals</h1>
+<p class="greet-sub">Savings targets the whole household can see filling up.</p>
+
+<div class="grid-3" style="margin-top:20px;">
+  {% for g in goals %}
+  <div class="card">
+    <div class="goal-ico">{{ g.icon }}</div>
+    <h3 style="margin-top:6px;">{{ g.name }}</h3>
+    <div class="sub">{% if g.target_date %}Target {{ g.target_date }}{% else %}No target date{% endif %}</div>
+    <div class="mid-num" style="margin-top:10px;">{{ g.saved_cents|money }}
+      <span class="muted" style="font-size:15px;">/ {{ g.target_cents|money }}</span></div>
+    <div class="bar" style="margin-top:10px;"><i style="width:{{ g.pct }}%"></i></div>
+    <div style="font-size:12.5px; font-weight:800; margin-top:6px;">
+      {% if g.pct >= 100 %}<span class="pos">✓ Goal reached</span>
+      {% else %}<span class="muted">{{ g.left_cents|money }} to go · {{ g.pct }}%</span>{% endif %}
+    </div>
+    <form method="post" action="/goals/{{ g.id }}/contribute" style="margin-top:12px; display:flex; gap:8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="text" name="amount" placeholder="$ amount" inputmode="decimal" required style="flex:1;">
+      <button class="btn small" type="submit">Add</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:18px; max-width:640px;">
+  <h3>New goal</h3>
+  <div class="sub">Name it, set the target, start filling it</div>
+  <form method="post" action="/goals/add" style="margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row">
+      <div class="field"><label>Goal name</label><input type="text" name="name" placeholder="e.g. Emergency fund" required></div>
+      <div class="field"><label>Target ($)</label><input type="text" name="target" placeholder="5000" inputmode="decimal" required></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Target date (optional)</label><input type="date" name="target_date"></div>
+      <div class="field"><label>Icon</label>
+        <select name="icon"><option>🎯</option><option>🛟</option><option>✈️</option><option>🏠</option><option>🚗</option><option>🎓</option><option>💻</option><option>🎁</option></select></div>
+    </div>
+    <button class="btn" type="submit">Create goal</button>
+  </form>
+</div>
+{% endblock %}

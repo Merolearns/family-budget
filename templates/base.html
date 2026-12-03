@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Family Budget{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>const t=localStorage.getItem("fb-theme");if(t)document.documentElement.dataset.theme=t;</script>
+</head>
+<body>
+{% if user %}
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ƒ</div>
+      <div>
+        <div class="brand-name">Family Budget</div>
+        <div class="brand-sub">{{ household.name }}</div>
+      </div>
+    </div>
+    <nav class="nav">
+      {% set nav = [("Overview","/overview","◉"),("Cards","/cards","▭"),("Payments","/payments","⇄"),("Insights","/insights","↗"),("Budgets","/budgets","◔"),("Goals","/goals","◎"),("Household","/household","⌂"),("Settings","/settings","⚙")] %}
+      {% for name, path, ico in nav %}
+      <a href="{{ path }}" class="{{ 'active' if request.path == path }}"><span class="ico">{{ ico }}</span>{{ name }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="foot-stat">
+        <div class="label">Safe to spend today</div>
+        <div class="value num">{{ sidebar_safe|money }}</div>
+      </div>
+      <div class="foot-stat">
+        <div class="label">Bills still due</div>
+        <div class="value amber num">{{ sidebar_bills|money }}</div>
+      </div>
+      <div class="user-chip">
+        <div class="avatar">{{ member.display_name[0] }}</div>
+        <div>
+          <div class="who">{{ user.name }}</div>
+          <div class="role">{{ member.role }} · {{ household.name }}</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn ghost small" onclick="toggleTheme()">◐ Theme</button>
+        <form method="post" action="/logout" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn ghost small" type="submit">Log out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="search-box" data-open-palette>
+        <span>⌕</span><span>Search transactions, pages…</span><kbd>Ctrl K</kbd>
+      </div>
+      <a class="btn" href="/payments#add">＋ Add transaction</a>
+    </div>
+    <div class="content">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<div class="palette-backdrop" id="palette">
+  <div class="palette">
+    <input type="text" placeholder="Search transactions or pages…" autocomplete="off">
+    <div class="palette-results"></div>
+  </div>
+</div>
+{% else %}
+{% block auth %}{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='chart-umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

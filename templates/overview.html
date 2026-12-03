@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Overview · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Good {{ greeting }}, {{ member.display_name }}</h1>
+<p class="greet-sub">
+  {% if safe.payday %}
+    Paid in <b>{{ (safe.payday - today).days }} day{{ "s" if (safe.payday - today).days != 1 }}</b>
+    · {{ safe.bills_before_payday|length }} bill{{ "s" if safe.bills_before_payday|length != 1 }} go out before then
+    ({{ safe.bills_before_payday_cents|money }})
+  {% else %}
+    No payday scheduled — add recurring income to unlock safe-to-spend.
+  {% endif %}
+</p>
+
+<div class="grid-2" style="margin-top:20px;">
+  <div class="card">
+    <div class="label">Joint balance</div>
+    <div class="big-num" data-countup="{{ balance / 100 }}" data-prefix="$" data-decimals="1">{{ balance|money }}</div>
+    <div class="sub" style="margin-bottom:12px;">Actual to today, forecast to month end</div>
+    <canvas class="chart" id="forecastChart" height="190"></canvas>
+    <div class="legend" style="margin-top:10px;">
+      <span><i style="background:#3ee6a8"></i>Balance</span>
+      <span><i style="background:rgba(62,230,168,.45)"></i>Forecast</span>
+      <span><i style="background:#3ee6a8; border-radius:50%"></i>Payday</span>
+      <span><i style="background:#f5b14c; border-radius:50%"></i>Bill due</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">Your cards</div>
+    {% if cards %}
+    {% set c = cards[0] %}
+    <div class="bank-card {{ 'frozen' if c.frozen }}" style="margin-top:12px;">
+      {% if c.frozen %}<span class="frozen-tag">FROZEN</span>{% endif %}
+      <div style="font-weight:900;">ƒ Family Budget</div>
+      <div class="chip-ico"></div>
+      <div class="card-num">•••• •••• •••• {{ c.last4 }}</div>
+      <div class="card-foot"><span>{{ c.owner }}</span><span>{{ c.label }}</span></div>
+    </div>
+    <div class="totals-row">
+      <div class="t"><div class="label">Spent this month</div>
+        <div class="v">{{ c.spent_cents|money }}</div></div>
+      <div class="t"><div class="label">Left on card</div>
+        <div class="v pos">{{ c.left_cents|money }}</div></div>
+      <div class="t"><div class="label">Safe to spend today</div>
+        <div class="v pos">{{ safe.amount_cents|money }}</div></div>
+    </div>
+    {% else %}
+    <p class="muted" style="font-weight:700;">No cards yet.</p>
+    {% endif %}
+    <div style="margin-top:16px;"><a class="btn ghost small" href="/cards">Manage cards →</a></div>
+  </div>
+
+  <div class="card span-2">
+    <h3>Money in &amp; out</h3>
+    <div class="sub">Last 12 months · paired monthly bars</div>
+    <canvas class="chart" id="inoutChart" height="210" style="margin-top:12px;"></canvas>
+    <div class="totals-row">
+      <div class="t"><div class="label">In (12 mo)</div><div class="v pos">{{ total_in|money }}</div></div>
+      <div class="t"><div class="label">Out (12 mo)</div><div class="v">{{ total_out|money }}</div></div>
+      <div class="t"><div class="label">Kept</div><div class="v pos">{{ kept|money }}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Recent activity</h3>
+    <div class="sub">Latest household transactions</div>
+    <table>
+      {% for t in recent %}
+      <tr>
+        <td><span class="dot" style="background:{{ t.cat_color }}"></span>{{ t.note or t.category }}<br>
+          <span class="muted" style="font-size:12px;">{{ t.person }} · {{ t.date }}</span></td>
+        <td class="tx-amount {{ 'pos' if t.type == 'income' else '' }}">{{ "+" if t.type == "income" else "−" }}{{ t.amount_cents|money }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div style="margin-top:12px;"><a class="btn ghost small" href="/payments">All payments →</a></div>
+  </div>
+
+  <div class="card">
+    <h3>Budgets at a glance</h3>
+    <div class="sub">This month's category limits</div>
+    {% for b in budgets %}
+    <div style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; font-weight:800;">
+        <span>{{ b.category }}</span>
+        <span class="num">{{ b.spent_cents|money }} <span class="muted">/ {{ b.limit_cents|money }}</span></span>
+      </div>
+      <div class="bar {{ b.alert or '' }}" style="margin-top:6px;"><i style="width:{{ [b.pct, 100]|min }}%"></i></div>
+      {% if b.alert == "over" %}<div class="danger" style="font-weight:800; font-size:12.5px;">Over budget by {{ (-b.left_cents)|money }}</div>
+      {% elif b.alert == "near" %}<div class="amber" style="font-weight:800; font-size:12.5px;">Near the limit — {{ b.left_cents|money }} left</div>{% endif %}
+    </div>
+    {% endfor %}
+    <div style="margin-top:14px;"><a class="btn ghost small" href="/budgets">All budgets →</a></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const cs = getComputedStyle(document.documentElement);
+const ACCENT = "#3ee6a8", GREY = "#7d8a82", AMBER = "#f5b14c";
+const GRID = "rgba(140,160,150,0.14)", TICK = "#8fa39a";
+Chart.defaults.font.family = "'Nunito', system-ui, sans-serif";
+Chart.defaults.font.weight = 700;
+window.__fbCharts = window.__fbCharts || [];
+
+const fc = {{ forecast|tojson }};
+const paydayDays = new Set(fc.paydays.map(p => p.day));
+const billDays = new Set(fc.bills.map(b => b.day));
+window.__fbCharts.push(new Chart(document.getElementById("forecastChart"), {
+  type: "line",
+  data: { labels: fc.labels, datasets: [
+    { label: "Balance", data: fc.actual.map(v => v === null ? null : v / 100),
+      borderColor: ACCENT, backgroundColor: "rgba(62,230,168,0.16)",
+      fill: true, tension: 0.35, borderWidth: 2.5,
+      pointRadius: ctx => paydayDays.has(fc.labels[ctx.dataIndex]) ? 4 : 0,
+      pointBackgroundColor: ACCENT, spanGaps: false },
+    { label: "Forecast", data: fc.forecast.map(v => v === null ? null : v / 100),
+      borderColor: "rgba(62,230,168,0.55)", borderDash: [6, 5],
+      backgroundColor: "rgba(62,230,168,0.07)", fill: true, tension: 0.35,
+      borderWidth: 2,
+      pointRadius: ctx => billDays.has(fc.labels[ctx.dataIndex]) ? 4 : 0,
+      pointBackgroundColor: AMBER, spanGaps: false },
+  ]},
+  options: { responsive: true, interaction: { mode: "index", intersect: false },
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => " $" + c.parsed.y.toLocaleString() } } },
+    scales: { x: { grid: { display: false }, ticks: { color: TICK, maxTicksLimit: 10 } },
+              y: { grid: { color: GRID }, ticks: { color: TICK,
+                   callback: v => "$" + (v / 1000) + "k" } } } }
+}));
+
+const series = {{ series|tojson }};
+window.__fbCharts.push(new Chart(document.getElementById("inoutChart"), {
+  type: "bar",
+  data: { labels: series.map(s => s[0]), datasets: [
+    { label: "In", data: series.map(s => s[2] / 100), backgroundColor: ACCENT,
+      borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 },
+    { label: "Out", data: series.map(s => s[3] / 100), backgroundColor: GREY,
+      borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 },
+  ]},
+  options: { responsive: true,
+    plugins: { legend: { labels: { color: TICK, boxWidth: 12 } },
+      tooltip: { callbacks: { label: c => " " + c.dataset.label + ": $" + c.parsed.y.toLocaleString() } } },
+    scales: { x: { grid: { display: false }, ticks: { color: TICK } },
+              y: { grid: { color: GRID }, ticks: { color: TICK,
+                   callback: v => "$" + (v / 1000) + "k" } } } }
+}));
+</script>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Payments · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Payments</h1>
+<p class="greet-sub">Every transaction in the household — search, filter, add.</p>
+
+<div class="card" id="add" style="margin-top:20px;">
+  <h3>Add a transaction</h3>
+  <div class="sub">Frozen cards and monthly limits are enforced here.</div>
+  <form method="post" action="/payments/add" style="margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-row">
+      <div class="field"><label>Type</label>
+        <select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+      <div class="field"><label>Amount ($)</label>
+        <input type="text" name="amount" placeholder="42.50" inputmode="decimal" required></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Category</label>
+        <select name="category_id">
+          {% for c in categories %}<option value="{{ c.id }}">{{ c.name }} ({{ c.kind }})</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>Person</label>
+        <select name="member_id">
+          {% for m in members %}<option value="{{ m.id }}" {{ 'selected' if m.id == member.id }}>{{ m.display_name }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Card (optional)</label>
+        <select name="card_id"><option value="">No card</option>
+          {% for c in cards %}<option value="{{ c.id }}">{{ c.label }} ••{{ c.last4 }}{{ " (frozen)" if c.frozen }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label>Date</label>
+        <input type="date" name="date" value="{{ today.isoformat() }}" required></div>
+    </div>
+    <div class="field"><label>Note</label>
+      <input type="text" name="note" placeholder="e.g. Weekly shop"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" type="submit">Add transaction</button>
+      <a class="btn ghost" href="/payments/import">⇪ Import bank CSV</a>
+      <a class="btn ghost" href="/export.csv">⇩ Export statement</a>
+    </div>
+  </form>
+</div>
+
+<div class="card" style="margin-top:18px;">
+  <form method="get" action="/payments" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end;">
+    <div class="field" style="flex:2; min-width:180px; margin:0;"><label>Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Note or category…"></div>
+    <div class="field" style="flex:1; min-width:140px; margin:0;"><label>Person</label>
+      <select name="person"><option value="">Everyone</option>
+        {% for m in members %}<option value="{{ m.id }}" {{ 'selected' if person == m.id|string }}>{{ m.display_name }}</option>{% endfor %}</select></div>
+    <div class="field" style="flex:1; min-width:140px; margin:0;"><label>Category</label>
+      <select name="category"><option value="">All</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if category == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <button class="btn ghost" type="submit">Filter</button>
+  </form>
+
+  <table style="margin-top:14px;">
+    <tr><th>Transaction</th><th>Person</th><th>Date</th><th style="text-align:right;">Amount</th><th></th></tr>
+    {% for t in transactions %}
+    <tr>
+      <td><span class="dot" style="background:{{ t.cat_color }}"></span><b>{{ t.note or t.category }}</b><br>
+        <span class="muted" style="font-size:12px;">{{ t.category }}{% if t.card_last4 %} · card ••{{ t.card_last4 }}{% endif %}</span></td>
+      <td>{{ t.person }}</td>
+      <td class="num">{{ t.date }}</td>
+      <td class="tx-amount {{ 'pos' if t.type == 'income' else '' }}">{{ "+" if t.type == "income" else "−" }}{{ t.amount_cents|money }}</td>
+      <td>
+        <form method="post" action="/payments/{{ t.id }}/delete" onsubmit="return confirm('Delete this transaction?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn danger-btn small" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No transactions match.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

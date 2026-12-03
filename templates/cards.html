@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Cards · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Cards</h1>
+<p class="greet-sub">Every control here is real — freeze blocks spending, limits are enforced.</p>
+
+<div class="grid-2" style="margin-top:20px;">
+  {% for c in cards %}
+  <div class="card">
+    <div class="bank-card {{ 'frozen' if c.frozen }}">
+      {% if c.frozen %}<span class="frozen-tag">FROZEN</span>{% endif %}
+      <div style="font-weight:900;">ƒ Family Budget</div>
+      <div class="chip-ico"></div>
+      <div class="card-num">•••• •••• •••• {{ c.last4 }}</div>
+      <div class="card-foot"><span>{{ c.owner }}</span><span>{{ c.label }}</span></div>
+    </div>
+    <div class="totals-row">
+      <div class="t"><div class="label">Spent this month</div><div class="v">{{ c.spent_cents|money }}</div></div>
+      <div class="t"><div class="label">Left this month</div><div class="v {{ 'danger' if c.left_cents < 0 else 'pos' }}">{{ c.left_cents|money }}</div></div>
+      <div class="t"><div class="label">Monthly limit</div><div class="v">{{ c.monthly_limit_cents|money }}</div></div>
+    </div>
+    <div class="bar {{ 'over' if c.monthly_limit_cents and c.spent_cents >= c.monthly_limit_cents else ('near' if c.monthly_limit_cents and c.spent_cents >= c.monthly_limit_cents * 0.8 else '') }}" style="margin-top:12px;">
+      <i style="width:{{ [100 * c.spent_cents // c.monthly_limit_cents, 100]|min if c.monthly_limit_cents else 0 }}%"></i>
+    </div>
+
+    {% for field, label, hint in [("frozen","Freeze card","Blocks all new spending on this card"),("online","Online payments","Allow card-not-present purchases"),("abroad","Payments abroad","Allow spending outside the country"),("contactless","Contactless","Tap to pay")] %}
+    <form method="post" action="/cards/{{ c.id }}/toggle" class="toggle-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="field" value="{{ field }}">
+      <span>{{ label }}<br><span class="hint">{{ hint }}</span></span>
+      <button class="switch {{ 'on' if c[field] }}" type="submit" aria-label="Toggle {{ label }}"></button>
+    </form>
+    {% endfor %}
+
+    <form method="post" action="/cards/{{ c.id }}/limit" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label>Monthly limit ($)</label>
+        <input type="text" name="limit" value="{{ '%.0f'|format(c.monthly_limit_cents / 100) }}" inputmode="decimal"></div>
+      <button class="btn ghost small" type="submit">Save limit</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">Settings</h1>
+<p class="greet-sub">Your profile, appearance, and your data.</p>
+
+<div class="grid-2" style="margin-top:20px;">
+  <div class="card">
+    <h3>Profile</h3>
+    <div class="sub">{{ user.email }}</div>
+    <form method="post" action="/settings/name" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label>Display name</label>
+        <input type="text" name="name" value="{{ user.name }}"></div>
+      <button class="btn" type="submit">Save name</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Appearance</h3>
+    <div class="sub">Dark is the house style — light is one tap away</div>
+    <div class="toggle-row" style="margin-top:10px;">
+      <span>Theme<br><span class="hint">Switches instantly, remembered on this device</span></span>
+      <button class="btn ghost small" onclick="toggleTheme()">◐ Toggle light / dark</button>
+    </div>
+    <div class="toggle-row">
+      <span>Keyboard search<br><span class="hint">Jump to any transaction or page</span></span>
+      <span class="chip grey">Ctrl + K</span>
+    </div>
+  </div>
+
+  <div class="card span-2">
+    <h3>Your data</h3>
+    <div class="sub">Download the household's full statement as CSV</div>
+    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <a class="btn" href="/export.csv">⇩ Export statement (CSV)</a>
+      <a class="btn ghost" href="/payments/import">⇪ Import bank CSV</a>
+    </div>
+    <p class="muted" style="font-weight:700; margin-top:14px;">
+      Household: <b>{{ household.name }}</b> · invite code
+      <b>{{ household.invite_code }}</b> · your role: <b>{{ member.role }}</b></p>
+  </div>
+</div>
+{% endblock %}

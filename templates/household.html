@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Household · Family Budget{% endblock %}
+{% block content %}
+<h1 class="greet">{{ household.name }}</h1>
+<p class="greet-sub">Everyone who shares this budget — roles control who can change what.</p>
+
+<div class="grid-2" style="margin-top:20px;">
+  <div class="card">
+    <h3>Members</h3>
+    <div class="sub">Owners manage roles · members can add and edit · kid view is read-only</div>
+    <table style="margin-top:12px;">
+      <tr><th>Person</th><th>Role</th>{% if member.role == "owner" %}<th>Change</th>{% endif %}</tr>
+      {% for m in members %}
+      <tr>
+        <td><span class="avatar" style="display:inline-grid; width:28px; height:28px; font-size:12px; margin-right:8px;">{{ m.display_name[0] }}</span><b>{{ m.display_name }}</b>{% if m.id == member.id %} <span class="chip">you</span>{% endif %}</td>
+        <td><span class="chip {{ 'grey' if m.role == 'kid' else '' }}">{{ m.role }}</span></td>
+        {% if member.role == "owner" %}
+        <td>
+          <form method="post" action="/household/role" style="display:flex; gap:6px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="member_id" value="{{ m.id }}">
+            <select name="role" style="width:auto; padding:6px 10px;">
+              {% for r in ["owner","member","kid"] %}<option value="{{ r }}" {{ 'selected' if m.role == r }}>{{ r }}</option>{% endfor %}
+            </select>
+            <button class="btn ghost small" type="submit">Save</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Invite family</h3>
+    <div class="sub">Share this code — they enter it on the sign-up page to join</div>
+    <div class="mid-num" style="margin-top:16px; letter-spacing:.14em;">{{ household.invite_code }}</div>
+    <button class="btn ghost small" style="margin-top:12px;"
+      onclick="navigator.clipboard.writeText('{{ household.invite_code }}'); this.textContent='Copied ✓'">Copy invite code</button>
+    <p class="muted" style="font-weight:700; margin-top:16px;">
+      New members join as <b>members</b> and see the same household money.
+      Switch anyone to <b>kid view</b> for a read-only window into the family budget.</p>
+  </div>
+</div>
+{% endblock %}

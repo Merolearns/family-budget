@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Sign up · Family Budget{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand" style="padding:0 0 10px;">
+      <div class="brand-mark">ƒ</div>
+      <div><div class="brand-name">Family Budget</div>
+      <div class="brand-sub">Household money, made human</div></div>
+    </div>
+    <h1>Start your household</h1>
+    <p class="muted" style="font-weight:700;">One account per person, one shared household budget.</p>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+    <form method="post" action="/signup">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label>Your name</label>
+        <input type="text" name="name" required autocomplete="name"></div>
+      <div class="field"><label>Email</label>
+        <input type="email" name="email" required autocomplete="email"></div>
+      <div class="field"><label>Password (8+ characters)</label>
+        <input type="password" name="password" required autocomplete="new-password"></div>
+      <div class="field"><label>Household name (optional)</label>
+        <input type="text" name="household_name" placeholder="e.g. The Mahmoud household"></div>
+      <div class="field"><label>Invite code (only if joining a household)</label>
+        <input type="text" name="invite_code" placeholder="Leave blank to create a new household"></div>
+      <button class="btn" type="submit" style="width:100%; justify-content:center;">Create account</button>
+    </form>
+    <p class="muted" style="font-weight:700; text-align:center; margin-top:16px;">
+      Already have an account? <a href="/login">Log in</a></p>
+  </div>
+</div>
+{% endblock %}
