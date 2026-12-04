@@ -21,7 +21,7 @@ REPO_DIR="$APP_DIR/repo"
 COMPOSE_FILE="$APP_DIR/docker-compose.yml"
 ENV_FILE="$APP_DIR/.env"
 EXPECTED_SHA="${1:-}"
-PORT=5006
+PORT=5003
 
 log() { echo "[family-budget-deploy $(date -u +%FT%TZ)] $*"; }
 
@@ -35,7 +35,7 @@ log "RAM gate: ${FREE_MB} MB available"
 [ "$FREE_MB" -ge 512 ] || { log "ERROR: under 512 MB free — aborting"; exit 1; }
 
 if ss -ltn "sport = :$PORT" | grep -q LISTEN; then
-  if ! docker ps --format '{{.Names}} {{.Ports}}' | grep -q "family-budget-web.*:$PORT"; then
+  if ! docker ps --format '{{.Names}} {{.Ports}}' | grep -q "family-budget.*:$PORT"; then
     log "ERROR: port $PORT held by a foreign listener"; exit 1
   fi
 fi

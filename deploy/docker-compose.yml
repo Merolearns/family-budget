@@ -12,18 +12,18 @@ services:
   web:
     build: ./repo
     image: family-budget:local
-    container_name: family-budget-web
+    container_name: family-budget
     restart: unless-stopped
     mem_limit: 512m
     cpus: 0.5
     ports:
-      - "127.0.0.1:5006:5005"
+      - "127.0.0.1:5003:5001"
     volumes:
       - family_budget_data:/data
     env_file:
       - .env
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5005/healthz', timeout=5)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/healthz', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -31,3 +31,8 @@ services:
 
 volumes:
   family_budget_data:
+
+networks:
+  default:
+    external: true
+    name: datawatch_default

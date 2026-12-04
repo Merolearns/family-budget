@@ -10,6 +10,6 @@ COPY . .
 ENV FAMILY_BUDGET_DB=/data/family_budget.db
 RUN mkdir -p /data
 
-EXPOSE 5005
+EXPOSE 5001
 
-CMD ["gunicorn", "app:create_app()", "--bind", "0.0.0.0:5005", "--workers", "1", "--threads", "4", "--timeout", "120"]
+CMD ["gunicorn", "app:create_app()", "--bind", "0.0.0.0:5001", "--workers", "1", "--threads", "4", "--timeout", "120"]
