@@ -1,0 +1,33 @@
+# family-budget — own Compose project on the shared OVH VPS (SLATE box).
+# Lives on the VPS at /srv/family-budget/docker-compose.yml; this repo copy
+# is the source of truth and the deploy workflow copies it over.
+# Isolation mirrors DataWatch: own project/container/volume, hard memory
+# limit, SQLite under /data. Image built ON the VPS from the repo checkout.
+# FAMILY_BUDGET_SECRET is generated on first install by deploy-remote.sh
+# and persisted in /srv/family-budget/.env (mode 600, never printed).
+
+name: family-budget
+
+services:
+  web:
+    build: ./repo
+    image: family-budget:local
+    container_name: family-budget-web
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    ports:
+      - "127.0.0.1:5006:5005"
+    volumes:
+      - family_budget_data:/data
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5005/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  family_budget_data:

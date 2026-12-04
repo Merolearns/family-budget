@@ -1,0 +1,6 @@
+# One-time manual append to the VPS Caddyfile (SLATE side), mirroring
+# DataWatch's route. Reload Caddy after appending.
+
+family-budget.40.160.149.104.nip.io {
+    reverse_proxy 127.0.0.1:5006
+}

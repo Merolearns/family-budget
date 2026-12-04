@@ -2,10 +2,12 @@
 
 Money is stored as integer cents everywhere to avoid float drift.
 """
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).with_name("family_budget.db")
+DB_PATH = Path(os.environ.get(
+    "FAMILY_BUDGET_DB", Path(__file__).with_name("family_budget.db")))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
