@@ -1,0 +1,24 @@
+name: deploy
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync repo to the VPS at this SHA
+        run: |
+          if [ -d /srv/family-budget/repo/.git ]; then git -C /srv/family-budget/repo fetch -q origin && git -C /srv/family-budget/repo checkout -q ${{ github.sha }}; else git clone -q https://github.com/Merolearns/family-budget.git /srv/family-budget/repo && git -C /srv/family-budget/repo checkout -q ${{ github.sha }}; fi
+          git -C /srv/family-budget/repo rev-parse HEAD
+
+      - name: Copy compose file, run the VPS deploy script
+        run: |
+          cp deploy/docker-compose.yml /srv/family-budget/docker-compose.yml
+          bash /srv/family-budget/repo/deploy/deploy-remote.sh ${{ github.sha }}
