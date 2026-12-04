@@ -11,9 +11,11 @@ import http.cookiejar
 from pathlib import Path
 
 BASE = sys.argv[1].rstrip("/")
-# Fictional demo credentials from seed.py (the app seeds them on first run).
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from seed import DEMO_EMAIL, DEMO_PASSWORD  # noqa: E402
+# Fictional demo credentials, parsed from seed.py as text (importing seed
+# would pull in werkzeug, which the deploy host does not have installed).
+_seed_text = (Path(__file__).resolve().parent.parent / "seed.py").read_text()
+DEMO_EMAIL = re.search(r'DEMO_EMAIL\s*=\s*"([^"]+)"', _seed_text).group(1)
+DEMO_PASSWORD = re.search(r'DEMO_PASSWORD\s*=\s*"([^"]+)"', _seed_text).group(1)
 
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
