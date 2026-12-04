@@ -79,6 +79,10 @@ def create_app(db_path=None, testing=False):
         seed_demo(conn)
         conn.close()
 
+    @app.route("/healthz")
+    def healthz():
+        return {"status": "ok"}
+
     # -- request plumbing -------------------------------------------------
     @app.before_request
     def load_user():

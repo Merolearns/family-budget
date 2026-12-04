@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: family-budget
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: FAMILY_BUDGET_SECRET
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.7
