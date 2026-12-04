@@ -8,10 +8,11 @@ import sys
 import urllib.request
 import urllib.parse
 import http.cookiejar
+from pathlib import Path
 
 BASE = sys.argv[1].rstrip("/")
 # Fictional demo credentials from seed.py (the app seeds them on first run).
-sys.path.insert(0, ".")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from seed import DEMO_EMAIL, DEMO_PASSWORD  # noqa: E402
 
 jar = http.cookiejar.CookieJar()
