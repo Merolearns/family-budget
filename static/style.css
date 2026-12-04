@@ -1,6 +1,14 @@
 /* Family Budget — design system.
    Dark default: near-black green-tinted bg, soft green glows, glassy
    panels, one mint accent. Light theme mirrors it. */
+/* Self-hosted Nunito (variable, latin) — no third-party font round trip. */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('fonts/nunito-latin.woff2') format('woff2');
+}
 :root {
   --bg: #070b09;
   --panel: rgba(255, 255, 255, 0.035);

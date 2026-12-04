@@ -83,6 +83,18 @@ def create_app(db_path=None, testing=False):
     def healthz():
         return {"status": "ok"}
 
+    @app.route("/favicon.ico")
+    def favicon():
+        return app.send_static_file("favicon.png")
+
+    @app.errorhandler(404)
+    def page_not_found(_err):
+        return render_template("404.html"), 404
+
+    @app.errorhandler(500)
+    def server_error(_err):
+        return render_template("404.html"), 500
+
     # -- request plumbing -------------------------------------------------
     @app.before_request
     def load_user():
