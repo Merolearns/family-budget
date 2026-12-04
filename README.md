@@ -8,6 +8,9 @@ your real bills and paydays — not typed in.
 Built with Flask + SQLite. Multi-user from the start: sign up, create a
 household, invite family with a code, and give kids a read-only view.
 
+**Live demo:** https://family-budget.40.160.149.104.nip.io — click
+**Try the demo household** to explore the seeded household, no sign-up needed.
+
 ## Run it
 
 ```bash
